@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'package:THLRedLook/core/window/desktop_fullscreen_controller.dart';
+
 /// 桌面端（macOS / Windows / Linux）置顶迷你画中画控制器
 /// 负责管理桌面端小窗模式下的置顶、尺寸自适应吸附与原窗口几何属性恢复
 class DesktopPipController extends ChangeNotifier {
@@ -31,7 +33,7 @@ class DesktopPipController extends ChangeNotifier {
     try {
       final isFull = await windowManager.isFullScreen();
       if (isFull) {
-        await windowManager.setFullScreen(false);
+        await DesktopFullscreenController.exit();
         await Future<void>.delayed(const Duration(milliseconds: 150));
       }
       _savedBounds = await windowManager.getBounds();

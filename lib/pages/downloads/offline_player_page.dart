@@ -10,6 +10,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:THLRedLook/core/bridge/core_bridge.dart';
 import 'package:THLRedLook/core/player/encrypted_playback.dart';
 import 'package:THLRedLook/core/store/local_store.dart';
+import 'package:THLRedLook/core/window/desktop_fullscreen_controller.dart';
 import 'package:THLRedLook/models/catalog/models.dart';
 import 'package:THLRedLook/utils/media/video_output_size.dart';
 import 'package:THLRedLook/utils/screen/app_orientation.dart';
@@ -274,7 +275,11 @@ class _OfflinePlayerPageState extends State<OfflinePlayerPage>
     try {
       if (_isDesktopHost) {
         try {
-          await windowManager.setFullScreen(target);
+          if (target) {
+            await DesktopFullscreenController.enter();
+          } else {
+            await DesktopFullscreenController.exit();
+          }
         } on MissingPluginException {
           // 单元测试或无原生窗口宿主环境下保留界面状态。
         }
@@ -328,7 +333,9 @@ class _OfflinePlayerPageState extends State<OfflinePlayerPage>
         windowManager.removeListener(this);
       }
       if (_enteredDesktopFullScreen) {
-        unawaited(windowManager.setFullScreen(false).catchError((Object _) {}));
+        unawaited(
+          DesktopFullscreenController.exit().catchError((Object _) {}),
+        );
       }
     } else if (_isFullScreen) {
       unawaited(

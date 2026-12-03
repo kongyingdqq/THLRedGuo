@@ -56,6 +56,7 @@ import 'package:THLRedLook/core/account/hongguo_account_service.dart';
 import 'package:THLRedLook/views/comment/comment_sheet_view.dart';
 import 'package:THLRedLook/utils/player/player_dialog_helper.dart';
 import 'package:THLRedLook/core/player/playback_lease.dart';
+import 'package:THLRedLook/core/window/desktop_fullscreen_controller.dart';
 import 'package:THLRedLook/views/feed/feed_player_overlay.dart';
 import 'package:THLRedLook/core/cast/haw_cast_models.dart';
 import 'package:THLRedLook/core/cast/haw_cast_player_helper.dart';
@@ -2474,7 +2475,11 @@ class PlayerScreenState extends State<PlayerScreen>
       }
     });
     try {
-      await windowManager.setFullScreen(target);
+      if (target) {
+        await DesktopFullscreenController.enter();
+      } else {
+        await DesktopFullscreenController.exit();
+      }
     } catch (e) {
       DiaryService.warn('Screen', '全桌面全屏切换失败', e);
       if (mounted && !_closed) {
@@ -2493,6 +2498,12 @@ class PlayerScreenState extends State<PlayerScreen>
 
   Future<void> _rotate() async {
     if (_rotating || _television) {
+      return;
+    }
+    // Windows/macOS/Linux 的主全屏按钮直接进入“真全屏”：无边框、覆盖任务栏，
+    // 不再只是把视频铺满窗口。
+    if (_isDesktopWindowHost && !widget.feed) {
+      await _toggleDesktopFullscreen();
       return;
     }
     final fullscreen = !_showFullscreen;
@@ -3026,7 +3037,9 @@ class PlayerScreenState extends State<PlayerScreen>
       ),
     );
     if (!widget.feed && _isDesktopWindowHost && _enteredDesktopFullscreenFromPlayer) {
-      unawaited(windowManager.setFullScreen(false).catchError((Object _) {}));
+      unawaited(
+        DesktopFullscreenController.exit().catchError((Object _) {}),
+      );
     } else if (!widget.feed && (_mobile || _television && Platform.isAndroid)) {
       unawaited(
         (_orientationController?.releasePlayback(this) ??
@@ -3084,7 +3097,9 @@ class PlayerScreenState extends State<PlayerScreen>
       child: CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.escape): () {
-            if (_pictureInPictureVisible) {
+            if (_fullscreen || _desktopFullscreen) {
+              unawaited(_rotate());
+            } else if (_pictureInPictureVisible) {
               unawaited(_restoreFromPictureInPicture());
             } else {
               _back();
@@ -3094,6 +3109,10 @@ class PlayerScreenState extends State<PlayerScreen>
           const SingleActivator(LogicalKeyboardKey.keyP): () {
             unawaited(_togglePictureInPicture());
           },
+          if (_isDesktopWindowHost && !widget.feed && !_television)
+            const SingleActivator(LogicalKeyboardKey.f11): () {
+              unawaited(_toggleDesktopFullscreen());
+            },
         },
         child: Focus(
           focusNode: _playerFocus,
@@ -3441,9 +3460,8 @@ class PlayerScreenState extends State<PlayerScreen>
       onPlay: _play,
       onRotate: _rotate,
       desktopFullscreen: _desktopFullscreen,
-      onDesktopFullscreen: _isDesktopWindowHost && !widget.feed && !_television
-          ? () => unawaited(_toggleDesktopFullscreen())
-          : null,
+      // 主全屏按钮已经执行真正的桌面全屏，不再显示重复的“桌面全屏”按钮。
+      onDesktopFullscreen: null,
       onBack: _back,
       onRetry: _retry,
       onSwitchOnline: _switchOnline,

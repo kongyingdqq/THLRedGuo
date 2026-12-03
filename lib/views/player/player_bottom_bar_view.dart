@@ -393,9 +393,7 @@ class PlayerBottomBarView extends StatelessWidget {
         _toolButton(
           context: context,
           key: const ValueKey('player-fullscreen'),
-          tooltip: isDesktop
-              ? (fullscreen ? '退出窗口全屏' : '窗口全屏')
-              : (fullscreen ? '退出全屏' : '全屏播放'),
+          tooltip: fullscreen ? '退出全屏' : '全屏播放',
           onPressed: enabled ? onFullscreen : null,
           child: Icon(
             fullscreen
