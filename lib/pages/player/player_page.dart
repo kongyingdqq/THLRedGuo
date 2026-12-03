@@ -313,6 +313,18 @@ class PlayerScreenState extends State<PlayerScreen>
     if (_player is LunaExoPlayer) {
       _player.setDecoderMode(preferences.decoderMode);
     }
+    // 桌面端把 mpv 的音量上限提到 200%：100% 是无增益的统一响度，部分剧集
+    // 混音响度偏低时用户在系统音量外还需要软件增益空间。移动端 ExoPlayer
+    // 的 setVolume 只接受 0~1 线性增益，保持 100 上限。
+    final volumeCeiling =
+        _player is! LunaExoPlayer && _player.platform is NativePlayer
+        ? 200.0
+        : 100.0;
+    if (volumeCeiling > 100.0) {
+      unawaited(
+        (_player.platform! as NativePlayer).setProperty('volume-max', '200'),
+      );
+    }
     unawaited(_player.setVolume(preferences.volume));
     _video = widget.videoBuilder == null && _player is! LunaExoPlayer
         ? VideoController(
@@ -346,6 +358,7 @@ class PlayerScreenState extends State<PlayerScreen>
           _foreground &&
           !_panelOpen,
       baseSpeed: () => _speed,
+      volumeCeiling: volumeCeiling,
       onVolumeChanged: _onVolumeChanged,
       onTogglePlayback: _togglePlayback,
       onSeek: _seekTo,

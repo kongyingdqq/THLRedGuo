@@ -29,6 +29,7 @@ class PlayerBottomBarView extends StatelessWidget {
     required this.onSeekChange,
     required this.onSeekEnd,
     this.volume = 100.0,
+    this.volumeCeiling = 100.0,
     this.onVolumeChange,
     this.onToggleMute,
     this.showVolumeControl,
@@ -60,6 +61,8 @@ class PlayerBottomBarView extends StatelessWidget {
   final double buffered;
   final double? seekValue;
   final double volume;
+  /// 音量滑杆上限（桌面端 mpv 增益可到 200）
+  final double volumeCeiling;
   final ValueChanged<double>? onVolumeChange;
   final VoidCallback? onToggleMute;
   final bool? showVolumeControl;
@@ -158,7 +161,7 @@ class PlayerBottomBarView extends StatelessWidget {
       onPointerSignal: (event) {
         if (event is PointerScrollEvent && isEnabled && onVolumeChange != null) {
           final delta = event.scrollDelta.dy < 0 ? 5.0 : -5.0;
-          onVolumeChange!((volume + delta).clamp(0.0, 100.0));
+          onVolumeChange!((volume + delta).clamp(0.0, volumeCeiling));
         }
       },
       child: Container(
@@ -210,9 +213,10 @@ class PlayerBottomBarView extends StatelessWidget {
                 ),
                 child: Slider(
                   key: const ValueKey('player-volume-slider'),
-                  value: volume.clamp(0.0, 100.0),
+                  value: volume.clamp(0.0, volumeCeiling),
                   min: 0.0,
-                  max: 100.0,
+                  max: volumeCeiling,
+                  label: '${volume.round()}%',
                   semanticFormatterCallback: (val) => '音量 ${val.round()}%',
                   onChanged: enabled ? onVolumeChange : null,
                 ),

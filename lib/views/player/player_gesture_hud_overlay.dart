@@ -186,7 +186,8 @@ class PlayerGestureHudOverlay extends StatelessWidget {
   }
 
   Widget _buildVolumeCard(GestureHudState hud) {
-    final percent = (hud.value * 100).round().clamp(0, 100);
+    // 音量以 100% 为基准、桌面端最高 200%
+    final percent = (hud.value * 100).round().clamp(0, 200);
     final IconData icon;
     if (percent == 0) {
       icon = Icons.volume_off_rounded;

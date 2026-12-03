@@ -34,6 +34,7 @@ class PlayerInteractions extends ChangeNotifier {
     required this.onTogglePlayback,
     required this.onFullscreen,
     required this.onEpisode,
+    this.volumeCeiling = 100.0,
     this.onSeek,
     this.onVolumeChanged,
   }) {
@@ -57,6 +58,8 @@ class PlayerInteractions extends ChangeNotifier {
   final VoidCallback onTogglePlayback;
   final VoidCallback onFullscreen;
   final String Function(int direction) onEpisode;
+  /// 音量上限：桌面端 mpv 通过 volume-max=200 支持软件增益，移动端保持 100。
+  final double volumeCeiling;
   final Future<void> Function(Duration)? onSeek;
   ValueChanged<double>? onVolumeChanged;
   late final StreamSubscription<bool> _playing;
@@ -355,10 +358,11 @@ class PlayerInteractions extends ChangeNotifier {
 
   void changeVolume(double delta) {
     if (!available()) return;
-    final volume = (player.state.volume + delta).clamp(0.0, 100.0);
+    final volume = (player.state.volume + delta).clamp(0.0, volumeCeiling);
     unawaited(player.setVolume(volume));
     if (volume > 0) _unmutedVolume = volume;
     onVolumeChanged?.call(volume);
+    // HUD 以 100% 为基准显示绝对百分比（桌面端增益可达 200%）
     _showHud(SwipeAction.volume, volume / 100.0);
     _scheduleDismissHud();
   }
@@ -376,7 +380,7 @@ class PlayerInteractions extends ChangeNotifier {
 
   void setVolumeDirect(double volume) {
     if (!available()) return;
-    final v = volume.clamp(0.0, 100.0);
+    final v = volume.clamp(0.0, volumeCeiling);
     unawaited(player.setVolume(v));
     if (v > 0) _unmutedVolume = v;
     onVolumeChanged?.call(v);

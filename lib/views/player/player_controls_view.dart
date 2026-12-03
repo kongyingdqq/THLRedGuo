@@ -377,6 +377,7 @@ class _PlayerControlsState extends State<PlayerControls> {
                           buffered: buffered,
                           seekValue: _seekValue,
                           volume: state.volume,
+                          volumeCeiling: widget.interactions.volumeCeiling,
                           backgroundAudio: widget.backgroundAudio,
                           onToggleBackgroundAudio: widget.onToggleBackgroundAudio,
                           onDismiss: _hide,

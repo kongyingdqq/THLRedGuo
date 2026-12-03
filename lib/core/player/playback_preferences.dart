@@ -119,7 +119,12 @@ class PlaybackPreferences {
       (e) => e.name == decoderModeStr,
       orElse: () => PlaybackDecoderMode.hardware,
     );
-    final volume = (value['volume'] as num? ?? 100.0).toDouble().clamp(0.0, 100.0);
+    // 上限 200：桌面端 mpv volume-max=200 支持软件增益；移动端播放器内部
+    // 会再次钳制到 0~100，超出的值不会生效。
+    final volume = (value['volume'] as num? ?? 100.0).toDouble().clamp(
+      0.0,
+      200.0,
+    );
     final fillStyleStr = value['fillStyle'] as String?;
     final fillStyle = PlayerFillStyle.values.firstWhere(
       (e) => e.name == fillStyleStr,
