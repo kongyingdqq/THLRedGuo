@@ -153,7 +153,12 @@ class DesktopWindowPersistence with WindowListener {
   }
 
   bool get _shouldSkipSave {
-    if (_disposed || _restoring || _inFullScreen) return true;
+    // 注意：这里不依据 _inFullScreen 做持久拦截。
+    // Windows 上 window_manager 的 enter/leave-full-screen 事件依赖
+    // WM_SIZE(SIZE_MAXIMIZED)，而 kiosk 式无边框全屏走 SIZE_RESTORED，
+    // 事件不会触发；若在此处永久跳过，退出全屏后窗口状态将不再被保存。
+    // 全屏判断统一交给 saveCurrentState 里的 isFullScreen() 异步确认。
+    if (_disposed || _restoring) return true;
     if (suppressPersistence?.call() == true) return true;
     final pip = DesktopPipController.instance;
     if (pip.isActive || pip.isTransitioning) return true;
@@ -176,6 +181,8 @@ class DesktopWindowPersistence with WindowListener {
         _inFullScreen = true;
         return;
       }
+      // 已脱离全屏：解除事件缺失导致的持久化锁定
+      _inFullScreen = false;
       final maximized = await _adapter.isMaximized();
       await preferences.setBool(prefMaximized, maximized);
       if (maximized) return;

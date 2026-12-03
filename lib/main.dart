@@ -73,10 +73,12 @@ Future<void> main(List<String> arguments) async {
         persistence.setRestoring(true);
         unawaited(
           Future<void>(() async {
+            // 无论是否有保存状态都要约束最小尺寸：首启动时原生层没有
+            // ptMinTrackSize 兜底，不设置会让窗口被缩到布局断裂的尺寸。
+            await windowManager.setMinimumSize(
+              DesktopWindowPersistence.minimumWindowSize,
+            );
             if (savedWindow.hasSavedSize) {
-              await windowManager.setMinimumSize(
-                DesktopWindowPersistence.minimumWindowSize,
-              );
               await persistence.restoreBounds(savedWindow);
             }
             Future<void>.delayed(
