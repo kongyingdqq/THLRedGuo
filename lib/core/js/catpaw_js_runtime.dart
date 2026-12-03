@@ -206,6 +206,21 @@ class CatPawJsRuntime {
             .evaluate('globalThis.__hongguoHasBuiltInSigning === true')
             .stringResult ==
         'true';
+    if (!builtInSigning) {
+      final injected = _rt.evaluate(
+        'globalThis.__hongguoUseLocalApkProfile(${jsonEncode(HongguoPlaybackProfile.fallbackConfiguration)}) === true',
+      ).stringResult == 'true';
+      if (injected) {
+        diagnostics.add(
+          SourceDiagnosticEntry(
+            at: DateTime.now().toUtc(),
+            context: diagnosticContext,
+            stage: '签名配置',
+            sessionStatus: '已注入官方 7.4.7.32 签名材料（数据源模板缺少内置配置）',
+          ),
+        );
+      }
+    }
     if (HongguoPlaybackProfile.supported && !builtInSigning) {
       final bundled = await rootBundle.loadString('assets/sources/hongguo.js');
       if (_isDisposed) throw StateError('CatPawJsRuntime 已被释放');

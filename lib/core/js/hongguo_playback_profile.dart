@@ -2,6 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 class HongguoPlaybackProfile {
+  /// 官方 7.4.7.32 APK 的固定签名材料。Windows 等不支持本机 APK 导入的平台
+  /// 在内置数据源模板缺少配置时用它兜底，避免官方接口全部缺少签名。
+  static const Map<String, String> fallbackConfiguration = {
+    'id': 'NjQ2NjM3Nzk0',
+    'material': 'sjwqRwog0QXcP4xEOPgnLtRtbIn/3N7dUQhpjSbpSJ0=',
+  };
   static const _channel = MethodChannel('duanju/device');
   static int _revision = 0;
   static Map<String, dynamic>? _runtime;
