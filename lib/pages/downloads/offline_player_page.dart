@@ -97,7 +97,7 @@ class _OfflinePlayerPageState extends State<OfflinePlayerPage>
         _player!,
         configuration: VideoControllerConfiguration(
           enableHardwareAcceleration: !Platform.isIOS,
-          hwdec: Platform.isWindows ? 'auto-copy-safe' : 'auto-safe',
+          hwdec: 'auto-safe',
         ),
       );
       _initPlayback();

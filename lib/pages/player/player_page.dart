@@ -304,9 +304,10 @@ class PlayerScreenState extends State<PlayerScreen>
             : Player(
                 configuration: PlayerConfiguration(
                   bufferSize: 32 * 1024 * 1024,
-                  logLevel: Platform.isWindows
-                      ? MPVLogLevel.v
-                      : MPVLogLevel.error,
+                  // Windows 上曾使用 MPVLogLevel.v：它属于“吵闹级”日志，会把每帧
+                  // 大量 mpv 内部信息通过事件通道送进 Dart，画质增强模块又逐条
+                  // 解析，长时间播放会明显抬高 CPU。默认只保留错误日志。
+                  logLevel: MPVLogLevel.error,
                 ),
               ));
     if (_player is LunaExoPlayer) {
@@ -320,8 +321,10 @@ class PlayerScreenState extends State<PlayerScreen>
               enableHardwareAcceleration:
                   !Platform.isIOS &&
                   preferences.decoderMode == PlaybackDecoderMode.hardware,
+              // auto-copy-safe 会把硬解帧拷回内存，CPU 额外承担一次帧拷贝；
+              // 桌面端 GPU 输出可直接渲染，auto-safe 在保持安全回退的同时减少拷贝。
               hwdec: preferences.decoderMode == PlaybackDecoderMode.hardware
-                  ? (Platform.isWindows ? 'auto-copy-safe' : 'auto-safe')
+                  ? 'auto-safe'
                   : 'no',
             ),
           )
