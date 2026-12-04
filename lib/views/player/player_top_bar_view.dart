@@ -65,11 +65,10 @@ class PlayerTopBarView extends StatelessWidget {
   Widget build(BuildContext context) {
     final mediaPadding = fullscreen ? MediaQuery.paddingOf(context) : EdgeInsets.zero;
     final topPadding = mediaPadding.top;
-    final double extraTop = topPadding > 0
-        ? (topPadding + (compact ? 4.0 : 8.0))
-        : (compact ? 8.0 : 8.0);
-    final double leftPadding = mediaPadding.left + 8.0;
-    final double rightPadding = mediaPadding.right + 8.0;
+    // 尽量贴近屏幕顶部；全屏时只保留安全区高度，不再额外留白。
+    final double extraTop = topPadding > 0 ? topPadding + 2.0 : 2.0;
+    final double leftPadding = mediaPadding.left + 6.0;
+    final double rightPadding = mediaPadding.right + 6.0;
     return Align(
       alignment: Alignment.topCenter,
       child: Padding(
@@ -83,57 +82,52 @@ class PlayerTopBarView extends StatelessWidget {
                   ? Icons.arrow_back_rounded
                   : Icons.arrow_back_ios_new_rounded,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.white,
-                  shadows: [
-                    Shadow(
-                      blurRadius: 6,
-                      color: AppColors.black,
+              child: Row(
+                children: [
+                  Flexible(
+                    fit: FlexFit.loose,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.white,
+                        shadows: [
+                          Shadow(blurRadius: 4, color: AppColors.black),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (episodeBadge != null && episodeBadge!.isNotEmpty) ...[
+                    const SizedBox(width: 7),
+                    Flexible(
+                      fit: FlexFit.loose,
+                      child: Text(
+                        '· $episodeBadge',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.white70,
+                          shadows: [
+                            Shadow(blurRadius: 3, color: AppColors.black),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
-                ),
+                  if (showClock) ...[
+                    const SizedBox(width: 7),
+                    const _SystemClock(),
+                  ],
+                ],
               ),
             ),
-            if (episodeBadge != null && episodeBadge!.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.black35,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.white15, width: 0.8),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  child: Text(
-                    episodeBadge!,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.white,
-                      shadows: [
-                        Shadow(blurRadius: 4, color: AppColors.black),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            if (showClock) ...[
-              const SizedBox(width: 10),
-              const _SystemClock(),
-            ],
             if (onCast != null)
               _iconButton(
                 key: const ValueKey('player-cast-button'),
@@ -191,14 +185,14 @@ class _SystemClockState extends State<_SystemClock> {
   @override
   Widget build(BuildContext context) {
     return Text(
-      _text,
+      '· $_text',
       style: const TextStyle(
-        fontSize: 13.5,
+        fontSize: 11,
         fontFeatures: [FontFeature.tabularFigures()],
         fontWeight: FontWeight.w500,
         color: AppColors.white70,
         shadows: [
-          Shadow(blurRadius: 4, color: AppColors.black),
+          Shadow(blurRadius: 3, color: AppColors.black),
         ],
       ),
     );
