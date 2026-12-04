@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:THLRedLook/utils/theme/app_colors.dart';
@@ -13,6 +15,8 @@ class PlayerTopBarView extends StatelessWidget {
     required this.onFullscreen,
     this.onCast,
     this.casting = false,
+    this.episodeBadge,
+    this.showClock = true,
   });
 
   final String title;
@@ -22,6 +26,12 @@ class PlayerTopBarView extends StatelessWidget {
   final VoidCallback onFullscreen;
   final VoidCallback? onCast;
   final bool casting;
+
+  /// 集数徽章文案，例如「第 3 集 / 共 80 集」；为空时不显示。
+  final String? episodeBadge;
+
+  /// 是否在右侧显示实时系统时间（HH:mm）。
+  final bool showClock;
 
   Widget _iconButton({
     Key? key,
@@ -92,6 +102,38 @@ class PlayerTopBarView extends StatelessWidget {
                 ),
               ),
             ),
+            if (episodeBadge != null && episodeBadge!.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.black35,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.white15, width: 0.8),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    episodeBadge!,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.white,
+                      shadows: [
+                        Shadow(blurRadius: 4, color: AppColors.black),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (showClock) ...[
+              const SizedBox(width: 10),
+              const _SystemClock(),
+            ],
             if (onCast != null)
               _iconButton(
                 key: const ValueKey('player-cast-button'),
@@ -105,6 +147,59 @@ class PlayerTopBarView extends StatelessWidget {
             const SizedBox(width: 8),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 播放器顶栏实时系统时间（HH:mm），每 15 秒刷新一次。
+class _SystemClock extends StatefulWidget {
+  const _SystemClock();
+
+  @override
+  State<_SystemClock> createState() => _SystemClockState();
+}
+
+class _SystemClockState extends State<_SystemClock> {
+  Timer? _timer;
+  String _text = _formatNow();
+
+  static String _formatNow() {
+    final now = DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(now.hour)}:${two(now.minute)}';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (!mounted) return;
+      final next = _formatNow();
+      if (next != _text) {
+        setState(() => _text = next);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      _text,
+      style: const TextStyle(
+        fontSize: 13.5,
+        fontFeatures: [FontFeature.tabularFigures()],
+        fontWeight: FontWeight.w500,
+        color: AppColors.white70,
+        shadows: [
+          Shadow(blurRadius: 4, color: AppColors.black),
+        ],
       ),
     );
   }

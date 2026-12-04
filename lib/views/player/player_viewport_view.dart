@@ -201,6 +201,9 @@ class PlayerViewportView extends StatelessWidget {
     final isVipEp = !isHongguo && detail.episodes[index].vip;
     final title =
         '${detail.drama.title} · 第 ${detail.episodes[index].number} 集${plan?.offline == true ? ' · 本地' : ''}${isVipEp ? ' · VIP 试看' : ''}${(plan?.routeIndex ?? 0) > 0 ? ' · 线路 ${plan!.routeIndex + 1}' : ''}';
+    final episodeBadge =
+        '第 ${detail.episodes[index].number} 集 / 共 ${detail.episodes.length} 集'
+        '${plan?.offline == true ? ' · 本地' : ''}${isVipEp ? ' · VIP 试看' : ''}${(plan?.routeIndex ?? 0) > 0 ? ' · 线路 ${plan!.routeIndex + 1}' : ''}';
     final hideOverlayForPictureInPicture = pictureInPictureVisible;
     final isAndroid = defaultTargetPlatform == TargetPlatform.android;
     final isDesktop = !kIsWeb &&
@@ -252,7 +255,8 @@ class PlayerViewportView extends StatelessWidget {
             panelOpen: panelOpen,
             fullscreen: fullscreen,
             showOnPlaybackReady: showControlsOnPlaybackReady,
-            title: title,
+            title: detail.drama.title,
+            episodeBadge: episodeBadge,
             onTogglePlayback: onTogglePlayback,
             swipeEnabled: mobile,
             onFullscreen: onRotate,

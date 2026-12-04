@@ -29,6 +29,7 @@ class PlayerControls extends StatefulWidget {
     required this.onPrevious,
     required this.onNext,
     required this.title,
+    this.episodeBadge,
     required this.onTogglePlayback,
     required this.onEpisodes,
     required this.onSpeed,
@@ -70,6 +71,9 @@ class PlayerControls extends StatefulWidget {
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
   final String title;
+
+  /// 集数徽章文案，例如「第 3 集 / 共 80 集」；为空时顶栏不显示徽章。
+  final String? episodeBadge;
   final VoidCallback onTogglePlayback;
   final Future<void> Function() onEpisodes;
   final Future<void> Function() onSpeed;
@@ -316,6 +320,7 @@ class _PlayerControlsState extends State<PlayerControls> {
                       // 顶部导航栏
                       PlayerTopBarView(
                         title: widget.title,
+                        episodeBadge: widget.episodeBadge,
                         fullscreen: widget.fullscreen,
                         compact: compact,
                         onBack: widget.onBack,
