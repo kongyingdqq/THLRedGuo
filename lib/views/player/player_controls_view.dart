@@ -118,10 +118,22 @@ class _PlayerControlsState extends State<PlayerControls> {
   void initState() {
     super.initState();
     _visible = widget.showOnPlaybackReady;
+    // position/buffer 在播放中每秒推送多次，是控制条整棵控件树重建的主要来源。
+    // Windows 沉浸全屏观看时控制条处于隐藏状态（AnimatedOpacity 归零），此时
+    // 这两路更新只作用于不可见的子树，仍重建是纯粹的 CPU 浪费。隐藏期间跳过，
+    // 重新显示时 _show() 会 setState 并直接读取最新 state，进度条不会滞后。
     for (final stream in [
       widget.player.stream.position,
-      widget.player.stream.duration,
       widget.player.stream.buffer,
+    ]) {
+      _subscriptions.add(
+        stream.listen((_) {
+          if (mounted && _visible) setState(() {});
+        }),
+      );
+    }
+    for (final stream in [
+      widget.player.stream.duration,
       widget.player.stream.playing,
       widget.player.stream.buffering,
       widget.player.stream.volume,
