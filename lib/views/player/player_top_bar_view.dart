@@ -93,7 +93,7 @@ class PlayerTopBarView extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.white,
                         shadows: [
@@ -121,13 +121,13 @@ class PlayerTopBarView extends StatelessWidget {
                       ),
                     ),
                   ],
-                  if (showClock) ...[
-                    const SizedBox(width: 7),
-                    const _SystemClock(),
-                  ],
                 ],
               ),
             ),
+            if (showClock) ...[
+              const SizedBox(width: 8),
+              const _SystemClock(),
+            ],
             if (onCast != null)
               _iconButton(
                 key: const ValueKey('player-cast-button'),
@@ -185,7 +185,7 @@ class _SystemClockState extends State<_SystemClock> {
   @override
   Widget build(BuildContext context) {
     return Text(
-      '· $_text',
+      _text,
       style: const TextStyle(
         fontSize: 11,
         fontFeatures: [FontFeature.tabularFigures()],
