@@ -33,6 +33,7 @@ import 'package:THLRedLook/core/js/js_source_service.dart';
 import 'package:THLRedLook/core/account/hongguo_account_session.dart';
 import 'package:THLRedLook/core/js/catpaw_js_runtime.dart';
 import 'package:THLRedLook/core/window/desktop_window_persistence.dart';
+import 'package:THLRedLook/core/window/desktop_single_instance.dart';
 
 Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +47,22 @@ Future<void> main(List<String> arguments) async {
   }
   if (Platform.isWindows || Platform.isMacOS) {
     await windowManager.ensureInitialized();
+    // 单实例检测须在窗口与引擎初始化之前完成：重复启动时，把已有实例窗口
+    // 置前并直接退出本进程，避免两个实例争抢同一份下载任务与偏好设置。
+    // 冒烟测试（--package-smoke）需要独立进程，跳过检测。
+    final isSmoke = arguments.firstOrNull == '--package-smoke';
+    if (!isSmoke) {
+      final isPrimary = await DesktopSingleInstance.instance.acquire(
+        onFocusRequest: () async {
+          await windowManager.show();
+          await windowManager.focus();
+        },
+      );
+      if (!isPrimary) {
+        DiaryService.add('[App] 已有实例在运行，聚焦已有窗口并退出本次启动');
+        exit(0);
+      }
+    }
     if (!Platform.isWindows || arguments.firstOrNull != '--package-smoke') {
       final prefs = await SharedPreferences.getInstance();
       final savedWindow = DesktopWindowPersistence.loadSavedState(prefs);
