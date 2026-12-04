@@ -179,6 +179,9 @@ class EpisodePrecache {
       session: '',
       danmakuId: entry.danmakuId,
       local: true,
+      // 这是在线内容的本地缓存，不是用户离线下载；保留在线语义以便
+      // 清晰度标签、错误恢复等逻辑按正常在线播放处理。
+      onlineCache: true,
       prefetchedBytes: entry.bytes,
       expiresAt: 0,
     );

@@ -1438,6 +1438,8 @@ class PlayerScreenState extends State<PlayerScreen>
         !_foreground ||
         widget.localOnly ||
         _plan?.offline == true ||
+        // Windows 预存缓存已是本地文件，无需再预热在线下一集地址。
+        (Platform.isWindows && _plan?.local == true) ||
         _loading ||
         _error != null ||
         _openedIndex != _index ||
