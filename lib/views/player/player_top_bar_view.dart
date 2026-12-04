@@ -17,6 +17,7 @@ class PlayerTopBarView extends StatelessWidget {
     this.casting = false,
     this.episodeBadge,
     this.showClock = true,
+    this.buttonsVisible = true,
   });
 
   final String title;
@@ -32,6 +33,17 @@ class PlayerTopBarView extends StatelessWidget {
 
   /// 是否在右侧显示实时系统时间（HH:mm）。
   final bool showClock;
+
+  /// 返回/投屏等按钮是否可见。桌面端顶栏常显时，仅按钮随控制条淡入淡出，
+  /// 文字信息（剧名/集数/时钟）保持常显。
+  final bool buttonsVisible;
+
+  Widget _buttonSlot({required Widget child}) => AnimatedOpacity(
+    opacity: buttonsVisible ? 1.0 : 0.0,
+    duration: const Duration(milliseconds: 200),
+    curve: Curves.easeInOut,
+    child: IgnorePointer(ignoring: !buttonsVisible, child: child),
+  );
 
   Widget _iconButton({
     Key? key,
@@ -75,68 +87,75 @@ class PlayerTopBarView extends StatelessWidget {
         padding: EdgeInsets.only(top: extraTop, left: leftPadding, right: rightPadding),
         child: Row(
           children: [
-            _iconButton(
-              tooltip: fullscreen ? '退出全屏' : '返回',
-              onPressed: fullscreen ? onFullscreen : onBack,
-              icon: fullscreen
-                  ? Icons.arrow_back_rounded
-                  : Icons.arrow_back_ios_new_rounded,
+            _buttonSlot(
+              child: _iconButton(
+                tooltip: fullscreen ? '退出全屏' : '返回',
+                onPressed: fullscreen ? onFullscreen : onBack,
+                icon: fullscreen
+                    ? Icons.arrow_back_rounded
+                    : Icons.arrow_back_ios_new_rounded,
+              ),
             ),
             const SizedBox(width: 6),
+            // 文字信息（剧名/集数/时钟）点击穿透，不拦截视频手势。
             Expanded(
-              child: Row(
-                children: [
-                  Flexible(
-                    fit: FlexFit.loose,
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.white,
-                        shadows: [
-                          Shadow(blurRadius: 4, color: AppColors.black),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (episodeBadge != null && episodeBadge!.isNotEmpty) ...[
-                    const SizedBox(width: 7),
+              child: IgnorePointer(
+                child: Row(
+                  children: [
                     Flexible(
                       fit: FlexFit.loose,
                       child: Text(
-                        '· $episodeBadge',
+                        title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.white,
                           shadows: [
-                            Shadow(blurRadius: 3, color: AppColors.black),
+                            Shadow(blurRadius: 4, color: AppColors.black),
                           ],
                         ),
                       ),
                     ),
+                    if (episodeBadge != null && episodeBadge!.isNotEmpty) ...[
+                      const SizedBox(width: 7),
+                      Flexible(
+                        fit: FlexFit.loose,
+                        child: Text(
+                          '· $episodeBadge',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.white70,
+                            shadows: [
+                              Shadow(blurRadius: 3, color: AppColors.black),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             if (showClock) ...[
               const SizedBox(width: 8),
-              const _SystemClock(),
+              const IgnorePointer(child: _SystemClock()),
             ],
             if (onCast != null)
-              _iconButton(
-                key: const ValueKey('player-cast-button'),
-                tooltip: casting ? '正在投屏' : '投屏',
-                onPressed: onCast!,
-                highlighted: casting,
-                icon: casting
-                    ? Icons.cast_connected_rounded
-                    : Icons.cast_rounded,
+              _buttonSlot(
+                child: _iconButton(
+                  key: const ValueKey('player-cast-button'),
+                  tooltip: casting ? '正在投屏' : '投屏',
+                  onPressed: onCast!,
+                  highlighted: casting,
+                  icon: casting
+                      ? Icons.cast_connected_rounded
+                      : Icons.cast_rounded,
+                ),
               ),
             const SizedBox(width: 8),
           ],

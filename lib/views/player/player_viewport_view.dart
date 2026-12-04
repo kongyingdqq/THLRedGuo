@@ -295,6 +295,7 @@ class PlayerViewportView extends StatelessWidget {
                 : null,
             backgroundAudio: backgroundAudio,
             onToggleBackgroundAudio: onToggleBackgroundAudio,
+            persistentTopBar: isDesktop,
           );
 
     final layeredControls = Stack(

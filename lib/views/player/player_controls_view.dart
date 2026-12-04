@@ -57,6 +57,7 @@ class PlayerControls extends StatefulWidget {
     this.enhancement,
     this.backgroundAudio = false,
     this.onToggleBackgroundAudio,
+    this.persistentTopBar = false,
   });
 
   final Player player;
@@ -103,6 +104,9 @@ class PlayerControls extends StatefulWidget {
   final VideoEnhancementController? enhancement;
   final bool backgroundAudio;
   final VoidCallback? onToggleBackgroundAudio;
+
+  /// 桌面端：顶栏文字（剧名/集数/时钟）常显，仅按钮随控制条淡入淡出。
+  final bool persistentTopBar;
 
   @override
   State<PlayerControls> createState() => _PlayerControlsState();
@@ -255,6 +259,17 @@ class _PlayerControlsState extends State<PlayerControls> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = widget.swipeEnabled && !widget.fullscreen;
+          Widget topBar({required bool buttonsVisible}) => PlayerTopBarView(
+            title: widget.title,
+            episodeBadge: widget.episodeBadge,
+            fullscreen: widget.fullscreen,
+            compact: compact,
+            onBack: widget.onBack,
+            onFullscreen: widget.onFullscreen,
+            casting: widget.casting,
+            onCast: widget.onCast != null ? () => _panel(widget.onCast!) : null,
+            buttonsVisible: buttonsVisible,
+          );
           return Stack(
             fit: StackFit.expand,
             children: [
@@ -344,19 +359,8 @@ class _PlayerControlsState extends State<PlayerControls> {
                         ),
                       ),
 
-                      // 顶部导航栏
-                      PlayerTopBarView(
-                        title: widget.title,
-                        episodeBadge: widget.episodeBadge,
-                        fullscreen: widget.fullscreen,
-                        compact: compact,
-                        onBack: widget.onBack,
-                        onFullscreen: widget.onFullscreen,
-                        casting: widget.casting,
-                        onCast: widget.onCast != null
-                            ? () => _panel(widget.onCast!)
-                            : null,
-                      ),
+                      // 顶部导航栏：移动端随控制条整体淡出；桌面端常显于外层。
+                      if (!widget.persistentTopBar) topBar(buttonsVisible: true),
 
                       // 中央大播放/切集控制
                       if (widget.enabled)
@@ -460,6 +464,10 @@ class _PlayerControlsState extends State<PlayerControls> {
                   ),
                 ),
               ),
+              // 桌面端常显顶栏：文字信息（剧名/集数/时钟）始终可见，
+              // 仅返回/投屏按钮随控制条显隐，点击不阻挡视频手势。
+              if (widget.persistentTopBar)
+                topBar(buttonsVisible: _visible),
               PlayerGestureHudOverlay(interactions: widget.interactions),
             ],
           );
