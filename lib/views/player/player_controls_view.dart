@@ -30,6 +30,7 @@ class PlayerControls extends StatefulWidget {
     required this.onNext,
     required this.title,
     this.episodeBadge,
+    this.doubleTapTogglesFullscreen = false,
     required this.onTogglePlayback,
     required this.onEpisodes,
     required this.onSpeed,
@@ -74,6 +75,9 @@ class PlayerControls extends StatefulWidget {
 
   /// 集数徽章文案，例如「第 3 集 / 共 80 集」；为空时顶栏不显示徽章。
   final String? episodeBadge;
+
+  /// 桌面端：双击视频画面切换全屏（移动端保持双击播放/暂停）。
+  final bool doubleTapTogglesFullscreen;
   final VoidCallback onTogglePlayback;
   final Future<void> Function() onEpisodes;
   final Future<void> Function() onSpeed;
@@ -262,21 +266,32 @@ class _PlayerControlsState extends State<PlayerControls> {
                 onPointerMove: widget.interactions.pointerMove,
                 onPointerUp: widget.interactions.pointerUp,
                 onPointerCancel: widget.interactions.pointerCancel,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    widget.onFocusSurface();
-                    _toggleVisibility();
-                  },
-                  onDoubleTap: () {
-                    widget.onFocusSurface();
-                    widget.onTogglePlayback();
-                    _show();
-                  },
-                  child: Semantics(
-                    identifier: 'player-surface',
-                    label: '显示或隐藏播放控制',
-                    button: true,
+                child: MouseRegion(
+                  cursor: widget.fullscreen && !_visible
+                      ? SystemMouseCursors.none
+                      : MouseCursor.defer,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      widget.onFocusSurface();
+                      _toggleVisibility();
+                    },
+                    onDoubleTap: () {
+                      widget.onFocusSurface();
+                      if (widget.doubleTapTogglesFullscreen &&
+                          widget.onFullscreen != null) {
+                        widget.onFullscreen!();
+                        _show();
+                      } else {
+                        widget.onTogglePlayback();
+                        _show();
+                      }
+                    },
+                    child: Semantics(
+                      identifier: 'player-surface',
+                      label: '显示或隐藏播放控制',
+                      button: true,
+                    ),
                   ),
                 ),
               ),

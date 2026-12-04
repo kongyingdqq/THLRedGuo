@@ -405,31 +405,8 @@ class PlayerBottomBarView extends StatelessWidget {
                 : Icons.fullscreen_rounded,
           ),
         ),
-      if (onDesktopFullscreen != null)
-        _toolButton(
-          context: context,
-          key: const ValueKey('player-desktop-fullscreen'),
-          tooltip: desktopFullscreen ? '退出桌面全屏' : '桌面全屏',
-          selected: desktopFullscreen,
-          visualWidth: 88,
-          onPressed: enabled ? onDesktopFullscreen : null,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                desktopFullscreen
-                    ? Icons.close_fullscreen_rounded
-                    : Icons.open_in_full_rounded,
-                size: 15,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                desktopFullscreen ? '退出全屏' : '桌面全屏',
-                style: const TextStyle(fontSize: 12),
-              ),
-            ],
-          ),
-        ),
+      // 桌面端主“全屏播放”按钮已直接进入无边框真全屏（kiosk），
+      // 此处不再重复提供第二个全屏入口，减少多余按钮。
     ];
 
     Widget content = Column(

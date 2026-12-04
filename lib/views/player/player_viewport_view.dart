@@ -257,6 +257,7 @@ class PlayerViewportView extends StatelessWidget {
             showOnPlaybackReady: showControlsOnPlaybackReady,
             title: detail.drama.title,
             episodeBadge: episodeBadge,
+            doubleTapTogglesFullscreen: isDesktop,
             onTogglePlayback: onTogglePlayback,
             swipeEnabled: mobile,
             onFullscreen: onRotate,

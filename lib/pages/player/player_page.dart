@@ -2442,6 +2442,10 @@ class PlayerScreenState extends State<PlayerScreen>
 
   @override
   void onWindowEnterFullScreen() {
+    // Windows 上 window_manager 只在 WM_SIZE(SIZE_MAXIMIZED) 时发出该事件，
+    // 窗口最大化并非真全屏；若照单全收会把 _desktopFullscreen 锁死为 true，
+    // 导致 F11/按钮的一键全屏切换从此失效，因此 Windows 直接忽略。
+    if (!kIsWeb && Platform.isWindows) return;
     if (!mounted || _closed) return;
     setState(() {
       _preDesktopWindowFullscreen ??= _fullscreen;
@@ -2452,6 +2456,7 @@ class PlayerScreenState extends State<PlayerScreen>
 
   @override
   void onWindowLeaveFullScreen() {
+    if (!kIsWeb && Platform.isWindows) return;
     if (!mounted || _closed) return;
     final restoreFullscreen = _preDesktopWindowFullscreen;
     setState(() {
