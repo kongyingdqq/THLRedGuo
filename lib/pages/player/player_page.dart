@@ -148,6 +148,8 @@ class PlayerScreenState extends State<PlayerScreen>
   // 读偏好会用旧值覆盖用户刚调好的音量，导致“偶现突然声音变小”。
   double _volumeCeiling = 100.0;
   double _currentVolume = 100.0;
+  // 用于识别“暂停→恢复”转换：恢复时重新校验音量，兜底音频链路重建丢音量。
+  bool _wasPlaying = false;
   Future<void> _operations = Future<void>.value();
   late int _index;
   late final int _profileEpoch;
@@ -503,6 +505,12 @@ class PlayerScreenState extends State<PlayerScreen>
             BackgroundAudioService.instance.update(isPlaying: playing),
           );
         }
+        // 暂停→恢复转换时重新校验音量：部分设备上暂停会触发音频输出重建，
+        // 偶发把音量钳回默认/静音，表现为恢复播放后无声。
+        if (playing && !_wasPlaying && !_closed) {
+          unawaited(_reapplyVolume());
+        }
+        _wasPlaying = playing;
       }),
     );
     for (final stream in [
@@ -2257,6 +2265,12 @@ class PlayerScreenState extends State<PlayerScreen>
         }
         final platform = _player.platform;
         if (_player is! LunaExoPlayer && platform is NativePlayer) {
+          // 暂停期间让 mpv 持续输出静音帧而非释放音频设备（WASAPI/AudioTrack
+          // 通用）。否则暂停恢复时音频链路会重建，偶发丢失音量状态，表现为
+          // “暂停后再播放就没声音”。代价仅为暂停期间输出静音的极小开销。
+          try {
+            await platform.setProperty('audio-stream-silence', 'yes');
+          } catch (_) {}
           if (Platform.isAndroid) {
             if (_television) {
               await platform.setProperty('hwdec', 'mediacodec');
