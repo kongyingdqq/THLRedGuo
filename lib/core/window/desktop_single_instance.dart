@@ -47,7 +47,8 @@ class DesktopSingleInstance {
 
   Future<void> _serve(Future<void> Function() onFocusRequest) async {
     try {
-      await for (final client in _server!.incomingConnections) {
+      // ServerSocket 本身即 Stream<Socket>，直接监听即可。
+      await for (final client in _server!) {
         unawaited(_handle(client, onFocusRequest));
       }
     } catch (_) {
