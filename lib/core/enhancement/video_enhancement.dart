@@ -78,7 +78,10 @@ class VideoEnhancementController extends ChangeNotifier {
       _closed = false,
       _comparing = false,
       _confirmed = false,
-      _circuitOpen = false;
+      _circuitOpen = false,
+      // 本集增强决策已定：播放中不再因电源/温控读数抖动来回切换滤镜，
+      // 避免画面在“增强（偏暗柔和）”与“原画”之间反复跳变。
+      _decisionLocked = false;
   String _status = '画质增强已关闭', _downgradeReason = '', _lastFailure = '';
   Size _viewport = Size.zero;
 
@@ -150,6 +153,7 @@ class VideoEnhancementController extends ChangeNotifier {
     if (_closed || value == _preferences) return;
     _preferences = value;
     _comparing = false;
+    _decisionLocked = false;
     _rejected.clear();
     _resetFaultState();
     _schedule(immediate: true);
@@ -186,6 +190,7 @@ class VideoEnhancementController extends ChangeNotifier {
     _revision++;
     _debounce?.cancel();
     _resetFaultState();
+    _decisionLocked = false;
     _detector.recentEnhancementErrors.clear();
     _monitor.reset();
     ignorePerformance();
@@ -278,6 +283,7 @@ class VideoEnhancementController extends ChangeNotifier {
       );
 
       _applied = selected;
+      _decisionLocked = true;
       _confirmationMisses = 0;
       _confirmed = selected.backend == VideoEnhancementBackend.original;
       ignorePerformance();
@@ -330,6 +336,9 @@ class VideoEnhancementController extends ChangeNotifier {
     }
     _lastFailure = stage;
     _downgradeReason = '增强不可用，已自动回退';
+    // 渲染确实失败时允许重新决策一次（切换到更稳档位或原画），
+    // 之后再次锁定，避免继续来回跳变。
+    _decisionLocked = false;
     _applied = null;
     _confirmed = false;
     _setStatus('正在恢复原画播放');
@@ -387,7 +396,8 @@ class VideoEnhancementController extends ChangeNotifier {
           _applyingBackend != null) {
         return;
       }
-      if (_detector.readCapabilities(mpv: _mpv!, videoParams: player.state.videoParams)) {
+      if (_detector.readCapabilities(mpv: _mpv!, videoParams: player.state.videoParams) &&
+          !_decisionLocked) {
         _schedule();
       }
       if (!_ready || !_foreground) return;
@@ -397,7 +407,7 @@ class VideoEnhancementController extends ChangeNotifier {
         return;
       }
       final reassessed = _choose(ready: true);
-      if (!_comparing && reassessed != selected) {
+      if (!_comparing && !_decisionLocked && reassessed != selected) {
         if (reassessed.backend.cost < selected.backend.cost &&
             (_detector.power.thermalStatus >= 2 ||
                 (_detector.power.headroom ?? 0) >= .85)) {
@@ -450,7 +460,7 @@ class VideoEnhancementController extends ChangeNotifier {
         comparing: _comparing,
         ignorePerformanceUntil: _ignorePerformanceUntil,
       );
-      if (overloaded) {
+      if (overloaded && !_decisionLocked) {
         _downgradeCost(
           selected.backend == VideoEnhancementBackend.hardware
               ? 2
