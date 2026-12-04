@@ -109,7 +109,7 @@ class PlayerTopBarView extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 15,
                           fontWeight: FontWeight.w600,
                           color: AppColors.white,
                           shadows: [
@@ -127,7 +127,7 @@ class PlayerTopBarView extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 14,
                             fontWeight: FontWeight.w500,
                             color: AppColors.white70,
                             shadows: [
@@ -206,7 +206,7 @@ class _SystemClockState extends State<_SystemClock> {
     return Text(
       _text,
       style: const TextStyle(
-        fontSize: 11,
+        fontSize: 14,
         fontFeatures: [FontFeature.tabularFigures()],
         fontWeight: FontWeight.w500,
         color: AppColors.white70,
