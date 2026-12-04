@@ -35,6 +35,7 @@ import 'package:THLRedLook/models/danmaku/danmaku_models.dart';
 import 'package:THLRedLook/views/common/widgets.dart';
 import 'package:THLRedLook/core/player/playback_loader.dart';
 import 'package:THLRedLook/core/player/playback_preloader.dart';
+import 'package:THLRedLook/core/player/episode_precache.dart';
 import 'package:THLRedLook/core/player/playback_recovery.dart';
 import 'package:THLRedLook/core/player/playback_diagnostics.dart';
 import 'package:THLRedLook/core/player/playback_preferences.dart';
@@ -132,6 +133,7 @@ class PlayerScreenState extends State<PlayerScreen>
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   final _recovery = PlaybackRecovery();
   final _encryptedPlayback = EncryptedPlayback();
+  final _precache = EpisodePrecache();
   Object _lanIdentity = Object();
   bool _handoffOwned = true;
   double? _lanFirstPosition;
@@ -1961,9 +1963,31 @@ class PlayerScreenState extends State<PlayerScreen>
         (recoveryAction != null &&
             (_recovery.cacheAttempted ||
                 (_plan?.decryptionKey.isNotEmpty ?? false)));
+    // Windows：命中已预存的同清晰度剧集就直接用本地文件，否则照常走在线地址。
+    PlaybackPlan? cachedPlan;
+    if (Platform.isWindows &&
+        !widget.localOnly &&
+        !_forceOnline &&
+        recoveryAction == null &&
+        handoffPlan == null) {
+      try {
+        await _precache.ensureReady(widget.repository);
+        await _precache.switchDrama(_detail.drama);
+        cachedPlan = _precache.lookup(
+          _detail.drama,
+          _detail.episodes[index],
+          quality: _requestedQuality,
+        );
+      } catch (_) {
+        cachedPlan = null;
+      }
+    }
     final warmed =
         handoffPlan ??
-        (recoveryAction == null && _preloadEnabled && !widget.localOnly
+        (cachedPlan == null &&
+                recoveryAction == null &&
+                _preloadEnabled &&
+                !widget.localOnly
             ? _preloader.take(
                 _detail.drama,
                 _detail.episodes[index],
@@ -2085,6 +2109,8 @@ class PlayerScreenState extends State<PlayerScreen>
               failedPlan!,
               quality: _requestedQuality,
             )
+          : cachedPlan != null
+          ? cachedPlan
           : warmed != null
           ? await _loader.use(warmed)
           : await _loader.load(
@@ -2314,6 +2340,17 @@ class PlayerScreenState extends State<PlayerScreen>
           _syncDanmaku();
           _acknowledgeHandoff();
           _menuRevision.value++;
+          if (Platform.isWindows && !widget.localOnly && !_forceOnline) {
+            // 先回收已播完的旧缓存，再按当前清晰度预存后续三集。
+            _precache.trim(_detail.episodes, index, quality: _requestedQuality);
+            _precache.schedule(
+              drama: _detail.drama,
+              episodes: _detail.episodes,
+              currentIndex: index,
+              quality: _requestedQuality,
+              repository: widget.repository,
+            );
+          }
           _syncNativePictureInPictureConfig();
           if (BackgroundAudioService.instance.isRunning) {
             unawaited(
@@ -3006,6 +3043,7 @@ class PlayerScreenState extends State<PlayerScreen>
     widget.store.removeListener(_accessChanged);
     _danmaku.dispose();
     _preloader.dispose();
+    _precache.dispose();
     _generation++;
     BackgroundAudioService.instance.unregisterCallbacks();
     unawaited(BackgroundAudioService.instance.stop());
