@@ -3118,6 +3118,15 @@ class PlayerScreenState extends State<PlayerScreen>
       child: CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.escape): () {
+            // 与帮助文案一致：菜单/面板打开时 Esc 先关面板，
+            // 避免用户想关菜单却直接退出全屏或离开播放器。
+            if (_panelOpen) {
+              if (mounted && !_closed) {
+                setState(() => _panelOpen = false);
+                _playerFocus.requestFocus();
+              }
+              return;
+            }
             if (_fullscreen || _desktopFullscreen) {
               unawaited(_rotate());
             } else if (_pictureInPictureVisible) {
