@@ -37,9 +37,14 @@ class PlayerInteractions extends ChangeNotifier {
     this.volumeCeiling = 100.0,
     this.onSeek,
     this.onVolumeChanged,
+    double? initialVolume,
   }) {
-    if (player.state.volume > 0) {
-      _unmutedVolume = player.state.volume;
+    final start = (initialVolume ?? player.state.volume)
+        .clamp(0.0, volumeCeiling)
+        .toDouble();
+    _volume = start;
+    if (start > 0) {
+      _unmutedVolume = start;
     }
     _playing = player.stream.playing.listen((playing) {
       if (!playing) cancel();
@@ -82,6 +87,9 @@ class PlayerInteractions extends ChangeNotifier {
   bool _cancelUntilRelease = false;
   bool _disposed = false;
   double _unmutedVolume = 100;
+  /// 权威音量基准：调节一律基于它，不用滞后的 player.state.volume，
+  /// 避免 mpv 钳制/异步回传导致连续调节算错、偶发音量骤降。
+  late final double _volume;
   String _feedback = '';
   DateTime _ignoreTapUntil = DateTime(2000);
   SwipeAction _swipeAction = SwipeAction.none;
@@ -356,9 +364,17 @@ class PlayerInteractions extends ChangeNotifier {
     hint('${seconds > 0 ? '快进至' : '后退至'} ${formatPosition(target / 1000)}');
   }
 
+  /// 外部同步权威音量（如切集后重新应用音量时调用），不触发回调与 HUD。
+  void syncVolume(double volume) {
+    final v = volume.clamp(0.0, volumeCeiling).toDouble();
+    _volume = v;
+    if (v > 0) _unmutedVolume = v;
+  }
+
   void changeVolume(double delta) {
     if (!available()) return;
-    final volume = (player.state.volume + delta).clamp(0.0, volumeCeiling);
+    final volume = (_volume + delta).clamp(0.0, volumeCeiling);
+    _volume = volume;
     unawaited(player.setVolume(volume));
     if (volume > 0) _unmutedVolume = volume;
     onVolumeChanged?.call(volume);
@@ -369,9 +385,9 @@ class PlayerInteractions extends ChangeNotifier {
 
   void toggleMute() {
     if (!available()) return;
-    final current = player.state.volume;
-    if (current > 0) _unmutedVolume = current;
-    final target = current > 0 ? 0.0 : _unmutedVolume;
+    if (_volume > 0) _unmutedVolume = _volume;
+    final target = _volume > 0 ? 0.0 : _unmutedVolume;
+    _volume = target;
     unawaited(player.setVolume(target));
     onVolumeChanged?.call(target);
     _showHud(SwipeAction.volume, target / 100.0);
@@ -381,6 +397,7 @@ class PlayerInteractions extends ChangeNotifier {
   void setVolumeDirect(double volume) {
     if (!available()) return;
     final v = volume.clamp(0.0, volumeCeiling);
+    _volume = v;
     unawaited(player.setVolume(v));
     if (v > 0) _unmutedVolume = v;
     onVolumeChanged?.call(v);

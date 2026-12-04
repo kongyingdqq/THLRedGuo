@@ -144,6 +144,10 @@ class PlayerScreenState extends State<PlayerScreen>
   Timer? _errorTimer;
   Timer? _diagnosticsTimer;
   Timer? _volumeSaveTimer;
+  // 音量上限与当前音量单独跟踪：偏好写入有 350ms 防抖，切集/重开媒体时若直接
+  // 读偏好会用旧值覆盖用户刚调好的音量，导致“偶现突然声音变小”。
+  double _volumeCeiling = 100.0;
+  double _currentVolume = 100.0;
   Future<void> _operations = Future<void>.value();
   late int _index;
   late final int _profileEpoch;
@@ -322,12 +326,19 @@ class PlayerScreenState extends State<PlayerScreen>
         _player is! LunaExoPlayer && _player.platform is NativePlayer
         ? 200.0
         : 100.0;
-    if (volumeCeiling > 100.0) {
-      unawaited(
-        (_player.platform! as NativePlayer).setProperty('volume-max', '200'),
-      );
-    }
-    unawaited(_player.setVolume(preferences.volume));
+    _volumeCeiling = volumeCeiling;
+    _currentVolume = preferences.volume.clamp(0.0, volumeCeiling);
+    // 关键：必须先设 volume-max 再设 volume，且等待前者完成。
+    // 两个 unawaited 并发时若 setVolume(>100) 先到，mpv 会按默认上限 100
+    // 钳制，用户设的 150/200 会被截到 100——这正是偶发“声音突然很小”的根因。
+    final native = _player.platform;
+    final volumeReady =
+        volumeCeiling > 100.0 && native is NativePlayer
+        ? native.setProperty('volume-max', '200')
+        : Future<void>.value();
+    unawaited(
+      volumeReady.then((_) => _player.setVolume(_currentVolume)),
+    );
     _video = widget.videoBuilder == null && _player is! LunaExoPlayer
         ? VideoController(
             _player,
@@ -361,6 +372,7 @@ class PlayerScreenState extends State<PlayerScreen>
           !_panelOpen,
       baseSpeed: () => _speed,
       volumeCeiling: volumeCeiling,
+      initialVolume: _currentVolume,
       onVolumeChanged: _onVolumeChanged,
       onTogglePlayback: _togglePlayback,
       onSeek: _seekTo,
@@ -1647,6 +1659,8 @@ class PlayerScreenState extends State<PlayerScreen>
   }
 
   void _onVolumeChanged(double volume) {
+    // 立即记录用户设定的音量，不等防抖写盘——切集时要用它而非偏好旧值。
+    _currentVolume = volume;
     _volumeSaveTimer?.cancel();
     _volumeSaveTimer = Timer(const Duration(milliseconds: 350), () {
       if (_closed || !mounted) return;
@@ -1657,6 +1671,24 @@ class PlayerScreenState extends State<PlayerScreen>
         );
       }
     });
+  }
+
+  /// 切集/媒体重开后重新应用音量上限与用户当前音量。
+  ///
+  /// mpv 在 open() 新文件时会重建音频输出，偶发把 volume-max 复位；
+  /// 若用户此前设了 150/200，音量会被钳回 100，听感上就是突然变小。
+  Future<void> _reapplyVolume() async {
+    if (_closed || _player is LunaExoPlayer) return;
+    try {
+      final native = _player.platform;
+      if (_volumeCeiling > 100.0 && native is NativePlayer) {
+        await native.setProperty('volume-max', '200');
+      }
+      if ((_player.state.volume - _currentVolume).abs() > 0.5) {
+        await _player.setVolume(_currentVolume);
+      }
+      _interactions.syncVolume(_currentVolume);
+    } catch (_) {}
   }
 
   void _togglePlayback() {
@@ -2332,6 +2364,9 @@ class PlayerScreenState extends State<PlayerScreen>
         _attachLanPlayback();
         _health.reset();
         await _interactions.applySpeed();
+        // 每次打开媒体后重新确认音量上限与用户音量，避免 mpv 重建音频链路
+        // 时把超 100 的增益钳回默认值造成偶发音量骤降。
+        await _reapplyVolume();
         await _waitForNextFrameReady(
           ticket,
           startPlaybackAfterReady: deferPlayForFrame,
@@ -3060,7 +3095,8 @@ class PlayerScreenState extends State<PlayerScreen>
     _pipCoordinator.dispose();
     _diagnosticsTimer?.cancel();
     _volumeSaveTimer?.cancel();
-    final latestVolume = _player.state.volume;
+    // 用用户意图值而非 player.state：后者可能被 mpv 钳制过，写回会污染偏好。
+    final latestVolume = _currentVolume;
     final pref = widget.store.playbackPreferences;
     if ((pref.volume - latestVolume).abs() > 0.5) {
       unawaited(
