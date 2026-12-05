@@ -63,8 +63,9 @@ class PlayerInteractions extends ChangeNotifier {
   final VoidCallback onTogglePlayback;
   final VoidCallback onFullscreen;
   final String Function(int direction) onEpisode;
-  /// 音量上限：桌面端 mpv 通过 volume-max=200 支持软件增益，移动端保持 100。
-  final double volumeCeiling;
+  /// 音量上限：桌面端开启音量增强后 mpv 通过 volume-max=200 支持软件增益；
+  /// 默认与移动端保持 100。boost 开关切换时可变。
+  double volumeCeiling;
   final Future<void> Function(Duration)? onSeek;
   ValueChanged<double>? onVolumeChanged;
   late final StreamSubscription<bool> _playing;

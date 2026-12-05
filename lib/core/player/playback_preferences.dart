@@ -34,6 +34,7 @@ class PlaybackPreferences {
     this.enhancement = const VideoEnhancementPreferences(),
     this.decoderMode = PlaybackDecoderMode.hardware,
     this.volume = 100.0,
+    this.volumeBoost = false,
     this.fillStyle = PlayerFillStyle.black,
     this.backgroundAudio = true,
     this.episodeTransition = true,
@@ -50,6 +51,8 @@ class PlaybackPreferences {
   final VideoEnhancementPreferences enhancement;
   final PlaybackDecoderMode decoderMode;
   final double volume;
+  /// 音量增强开关：开启后桌面端音量上限提升到 200%，并把音量默认提到 150%。
+  final bool volumeBoost;
   final PlayerFillStyle fillStyle;
   final bool backgroundAudio;
   final bool episodeTransition;
@@ -66,6 +69,7 @@ class PlaybackPreferences {
     VideoEnhancementPreferences? enhancement,
     PlaybackDecoderMode? decoderMode,
     double? volume,
+    bool? volumeBoost,
     PlayerFillStyle? fillStyle,
     bool? backgroundAudio,
     bool? episodeTransition,
@@ -81,6 +85,7 @@ class PlaybackPreferences {
     enhancement: enhancement ?? this.enhancement,
     decoderMode: decoderMode ?? this.decoderMode,
     volume: volume ?? this.volume,
+    volumeBoost: volumeBoost ?? this.volumeBoost,
     fillStyle: fillStyle ?? this.fillStyle,
     backgroundAudio: backgroundAudio ?? this.backgroundAudio,
     episodeTransition: episodeTransition ?? this.episodeTransition,
@@ -98,6 +103,7 @@ class PlaybackPreferences {
     'enhancement': enhancement.toJson(),
     'decoderMode': decoderMode.name,
     'volume': volume,
+    'volumeBoost': volumeBoost,
     'fillStyle': fillStyle.name,
     'backgroundAudio': backgroundAudio,
     'episodeTransition': episodeTransition,
@@ -130,6 +136,7 @@ class PlaybackPreferences {
       (e) => e.name == fillStyleStr,
       orElse: () => PlayerFillStyle.black,
     );
+    final volumeBoost = value['volumeBoost'] as bool? ?? false;
     final backgroundAudio = value['backgroundAudio'] as bool? ?? true;
     final episodeTransition = value['episodeTransition'] as bool? ?? true;
     final quietEpisodeAdvance = value['quietEpisodeAdvance'] as bool? ?? true;
@@ -147,6 +154,7 @@ class PlaybackPreferences {
       enhancement: VideoEnhancementPreferences.fromJson(value['enhancement']),
       decoderMode: decoderMode,
       volume: volume,
+      volumeBoost: volumeBoost,
       fillStyle: fillStyle,
       backgroundAudio: backgroundAudio,
       episodeTransition: episodeTransition,

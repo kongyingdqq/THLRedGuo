@@ -148,6 +148,7 @@ class PlayerScreenState extends State<PlayerScreen>
   // 读偏好会用旧值覆盖用户刚调好的音量，导致“偶现突然声音变小”。
   double _volumeCeiling = 100.0;
   double _currentVolume = 100.0;
+  bool _volumeBoost = false;
   // 用于识别“暂停→恢复”转换：恢复时重新校验音量，兜底音频链路重建丢音量。
   bool _wasPlaying = false;
   Future<void> _operations = Future<void>.value();
@@ -225,7 +226,8 @@ class PlayerScreenState extends State<PlayerScreen>
     danmakuStyle: _danmakuStyle,
     preload: _preloadEnabled,
     enhancement: _enhancement.preferences,
-    volume: _player.state.volume,
+    volume: _currentVolume,
+    volumeBoost: _volumeBoost,
     fillStyle: widget.store.playbackPreferences.fillStyle,
     backgroundAudio: widget.store.playbackPreferences.backgroundAudio,
     episodeTransition: widget.store.playbackPreferences.episodeTransition,
@@ -321,13 +323,13 @@ class PlayerScreenState extends State<PlayerScreen>
     if (_player is LunaExoPlayer) {
       _player.setDecoderMode(preferences.decoderMode);
     }
-    // 桌面端把 mpv 的音量上限提到 200%：100% 是无增益的统一响度，部分剧集
-    // 混音响度偏低时用户在系统音量外还需要软件增益空间。移动端 ExoPlayer
-    // 的 setVolume 只接受 0~1 线性增益，保持 100 上限。
-    final volumeCeiling =
-        _player is! LunaExoPlayer && _player.platform is NativePlayer
-        ? 200.0
-        : 100.0;
+    // 音量增强开关决定上限：默认 100（无增益统一响度）；开启后桌面端
+    // 通过 mpv volume-max=200 支持软件增益，并把音量默认提到 150%。移动端
+    // ExoPlayer 的 setVolume 只接受 0~1 线性增益，始终保持 100 上限。
+    final boostCapable =
+        _player is! LunaExoPlayer && _player.platform is NativePlayer;
+    _volumeBoost = boostCapable && preferences.volumeBoost;
+    final volumeCeiling = _volumeBoost ? 200.0 : 100.0;
     _volumeCeiling = volumeCeiling;
     _currentVolume = preferences.volume.clamp(0.0, volumeCeiling);
     // 关键：必须先设 volume-max 再设 volume，且等待前者完成。
@@ -335,7 +337,7 @@ class PlayerScreenState extends State<PlayerScreen>
     // 钳制，用户设的 150/200 会被截到 100——这正是偶发“声音突然很小”的根因。
     final native = _player.platform;
     final volumeReady =
-        volumeCeiling > 100.0 && native is NativePlayer
+        _volumeBoost && native is NativePlayer
         ? native.setProperty('volume-max', '200')
         : Future<void>.value();
     unawaited(
@@ -2679,7 +2681,18 @@ class PlayerScreenState extends State<PlayerScreen>
       throw StateError('当前用户已变更');
     }
     _interactions.cancel();
-    final nextPreferences = preferences;
+    final boostChanged =
+        preferences.volumeBoost !=
+        widget.store.playbackPreferences.volumeBoost;
+    // 音量增强开关切换时同步修正音量：开启默认提到 150%，关闭钳回 100%。
+    final nextPreferences = boostChanged
+        ? preferences.copyWith(
+            volume: preferences.volumeBoost
+                ? 150.0
+                : _currentVolume.clamp(0.0, 100.0),
+          )
+        : preferences;
+    _volumeBoost = nextPreferences.volumeBoost;
     await widget.store.setPlaybackPreferences(nextPreferences);
     if (!mounted || _closed || widget.store.profileEpoch != _profileEpoch) {
       return;
@@ -2698,6 +2711,24 @@ class PlayerScreenState extends State<PlayerScreen>
               ? 'auto-safe'
               : 'no',
         );
+      }
+    }
+    if (boostChanged && _player is! LunaExoPlayer) {
+      final native = _player.platform;
+      if (native is NativePlayer) {
+        try {
+          if (_volumeBoost) {
+            // 先提上限再设音量，避免 >100 的值被默认上限钳制。
+            await native.setProperty('volume-max', '200');
+            _volumeCeiling = 200.0;
+          } else {
+            _volumeCeiling = 100.0;
+          }
+          _interactions.volumeCeiling = _volumeCeiling;
+          _currentVolume = nextPreferences.volume;
+          await _player.setVolume(_currentVolume);
+          _interactions.syncVolume(_currentVolume);
+        } catch (_) {}
       }
     }
     _enhancement.setPreferences(nextPreferences.enhancement);

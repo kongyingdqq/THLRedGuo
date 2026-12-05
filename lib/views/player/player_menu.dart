@@ -455,6 +455,26 @@ class _PlayerMenuState extends State<PlayerMenu> {
                   },
           ),
           const SizedBox(height: 8),
+          SwitchListTile.adaptive(
+            key: const ValueKey('player-volume-boost'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('音量增强'),
+            subtitle: Text(
+              preferences.volumeBoost
+                  ? '已开启：音量默认提升至 150%，可再手动调节'
+                  : '关闭：标准音量 100%；开启后提升至 150%',
+            ),
+            value: preferences.volumeBoost,
+            onChanged: _busy
+                ? null
+                : (value) {
+                    setState(() {
+                      _preferences = _preferences.copyWith(volumeBoost: value);
+                    });
+                    _run(() => widget.onPreferences(_preferences));
+                  },
+          ),
+          const SizedBox(height: 8),
           OutlinedButton.icon(
             key: const ValueKey('player-favorite'),
             onPressed: _busy ? null : () => _run(widget.onFavorite),
